@@ -1503,11 +1503,28 @@ def replace_keywords_single_fline(f_line, case_dict):
     swapcase = lambda s, a: s if a == 0 else (s.lower() if a == 1 else s.upper())
 
     nbparts = len(line_parts)
+    in_comment = False
     for pos, part in enumerate(line_parts):
         # exclude comments, strings:
         if part.strip() and not STR_OPEN_RE.match(part):
-            if F90_KEYWORDS_RE.match(part):
+            if part.strip() == "!":
+                in_comment = True
+            elif in_comment:
+                pass
+            elif F90_KEYWORDS_RE.match(part):
                 part = swapcase(part, case_dict["keywords"])
+            elif part.lower() in ("in", "out", "inout"):
+                # These are intent specifiers, not Fortran keywords in other
+                # contexts. Only change their case inside INTENT(...).
+                prev = pos - 1
+                while prev >= 0 and not line_parts[prev].strip():
+                    prev -= 1
+                if prev >= 0 and line_parts[prev] == "(":
+                    prev -= 1
+                    while prev >= 0 and not line_parts[prev].strip():
+                        prev -= 1
+                    if prev >= 0 and line_parts[prev].lower() == "intent":
+                        part = swapcase(part, case_dict["keywords"])
             elif F90_MODULES_RE.match(part):
                 part = swapcase(part, case_dict["procedures"])
             elif F90_PROCEDURES_RE.match(part):
