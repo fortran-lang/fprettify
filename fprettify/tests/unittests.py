@@ -458,7 +458,7 @@ class FprettifyUnitTestCase(FprettifyTestCase):
             "real, parameter :: r32 = 2.0D3",
             "real, parameter :: r32 = .2E3",
             "use iso_fortran_env, only: INT64",
-            "integer, intent(IN) :: r, i, j, k",
+            "integer, intent(in) :: r, i, j, k",
             "if (l .eq. 2) l = max(l64, 2_INT64)",
             "pure subroutine mypure()",
         )
@@ -466,6 +466,33 @@ class FprettifyUnitTestCase(FprettifyTestCase):
             self.assert_fprettify_result(
                 ["--case", "1", "1", "1", "2"], instring[i], outstring[i]
             )
+
+    def test_intent_specifier_case(self):
+        """case conversion applies to intent specifiers, not identifiers"""
+        cases = (
+            ("INTEGER, INTENT(IN) :: a", "integer, intent(in) :: a"),
+            ("INTEGER, INTENT(OUT) :: a", "integer, intent(out) :: a"),
+            ("INTEGER, INTENT(INOUT) :: a", "integer, intent(inout) :: a"),
+            ("INTEGER :: in, out, inout", "integer :: in, out, inout"),
+            (
+                'CHARACTER(*) :: msg = "INTENT(OUT)"',
+                'character(*) :: msg = "INTENT(OUT)"',
+            ),
+            (
+                "INTEGER :: a ! INTENT(IN) remains comment text",
+                "integer :: a ! INTENT(IN) remains comment text",
+            ),
+        )
+        for instring, outstring in cases:
+            self.assert_fprettify_result(
+                ["--case", "1", "1", "1", "1"], instring, outstring
+            )
+
+        self.assert_fprettify_result(
+            ["--case", "2", "2", "2", "2"],
+            "integer, intent(inout) :: a",
+            "INTEGER, INTENT(INOUT) :: a",
+        )
 
     def test_do(self):
         """test correct parsing of do statement"""
