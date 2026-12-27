@@ -54,6 +54,14 @@ class FprettifyUnitTestCase(FprettifyTestCase):
         outstring = outfile.getvalue()
         self.assertEqual(outstring_exp.rstrip(), outstring.rstrip())
 
+    def test_write_unary_sign(self):
+        for line in (
+            "WRITE (*, '(2I6)') -a, -b",
+            "write (u(i) - 1, '(I6, I6)') +a - b, f(i) - c",
+            "x = write (i) - b",
+        ):
+            self.assert_fprettify_result([], line, line)
+
     def test_whitespace(self):
         """simple test for whitespace formatting options -w in [0, 1, 2]"""
         instring = "(/-a-b-(a+b-c)/(-c)*d**e,f[1]%v/)"

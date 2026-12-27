@@ -1855,12 +1855,23 @@ def add_whitespace_context(line, spacey):
     pos_prev = -1
     pos = -1
     line_parts = [""]
+    write_control = re.match(SOL_STR + r"write\s*\(", line, RE_FLAGS)
+    depth = 0
     for pos, char in CharFilter(line):
         if pos > pos_prev + 1:  # skipped string
             line_parts.append(line[pos_prev + 1 : pos].strip())  # append string
             line_parts.append("")
 
         line_parts[-1] += char
+        if write_control:
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+                if depth == 0:
+                    # A leading sign in the output list is unary.
+                    line_parts.append("")
+                    write_control = None
 
         pos_prev = pos
 
